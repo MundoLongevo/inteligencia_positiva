@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Avaliação de Inteligência Positiva (PsyCap) | Prof. Ricardo de Faria Barros</title>
+  <style>
+    :root {
+      --primary: #1a365d; --secondary: #2b6cb0; --accent: #27ae60;
+      --gold: #f39c12; --bg: #f8f9fa; --text: #34495e;
+      --light: #ecf0f1; --border: #bdc3c7; --danger: #c0392b;
+      --neutral: #7f8c8d; --shadow: 0 4px 6px rgba(0,0,0,0.1);
+      --header-offset: 160px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    html { scroll-padding-top: 190px; }
+    body { background: var(--bg); color: var(--text); line-height: 1.6; padding-bottom: 40px; }
+    
+    .progress-container { position: fixed; top: 0; left: 0; right: 0; background: white; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 1000; padding: 12px 20px; }
+    .progress-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 0.9rem; font-weight: 700; color: var(--primary); }
+    .progress-bar-bg { width: 100%; height: 12px; background: #e2e8f0; border-radius: 10px; overflow: hidden; margin-bottom: 10px; }
+    .progress-bar-fill { height: 100%; background: linear-gradient(90deg, var(--secondary) 0%, var(--accent) 100%); width: 0%; transition: width 0.4s ease; border-radius: 10px; }
+    .progress-bar-fill::after { content: ''; position: absolute; top:0; left:0; right:0; bottom:0; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent); animation: shimmer 2s infinite; }
+    @keyframes shimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+    
+    .badges-container { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+    .badge { padding: 4px 8px; border-radius: 12px; font-size: 0.7rem; font-weight: 600; opacity: 0.4; transition: all 0.4s; background: var(--light); color: var(--neutral); border: 1px solid var(--border); display: flex; align-items: center; gap: 4px; }
+    .badge.unlocked { opacity: 1; background: linear-gradient(135deg, #f6e05e 0%, var(--gold) 100%); color: #744210; border-color: #d69e2e; transform: scale(1.05); box-shadow: 0 2px 8px rgba(214, 158, 46, 0.4); }
+    .badge-icon { font-size: 0.9rem; }
+    
+    header { background: var(--primary); color: white; padding: 2rem 1rem; text-align: center; margin-top: var(--header-offset); }
+    header h1 { font-size: 1.5rem; margin-bottom: 0.3rem; }
+    header p { font-size: 0.85rem; opacity: 0.9; max-width: 700px; margin: 0 auto; }
+
+    .container { max-width: 850px; margin: 0 auto; padding: 1rem; }
+    .disclaimer { background: #fffbeb; border-left: 4px solid #d69e2e; padding: 1rem; margin: 1rem 0; font-size: 0.85rem; border-radius: 4px; color: #744210; }
+    .card { background: white; border-radius: 10px; box-shadow: var(--shadow); padding: 1.5rem; margin-bottom: 1.5rem; }
+    
+    .scale-legend-wrapper { position: sticky; top: calc(var(--header-offset) - 20px); z-index: 999; margin: 0 0 1.5rem; }
+    .scale-legend { display: flex; justify-content: space-between; align-items: center; background: white; padding: 10px 12px; border-radius: 8px; border: 2px solid var(--secondary); box-shadow: 0 4px 12px rgba(0,0,0,0.15); flex-wrap: wrap; gap: 6px; }
+    .scale-legend span { font-weight: 600; color: var(--text); font-size: 0.75rem; }
+    .scale-legend .neutral { background: var(--neutral); color: white; padding: 2px 8px; border-radius: 10px; font-size: 0.7rem; }
+
+    .block-legend { background: #f8f9fa; border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; margin-bottom: 1rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px; font-size: 0.7rem; color: #4a5568; }
+    .block-legend .n4 { color: var(--secondary); font-weight: 700; }
+
+    fieldset { border: 1px solid var(--border); border-radius: 12px; padding: 1.2rem; margin-bottom: 1.2rem; background: white; }
+    legend { font-weight: 700; color: var(--primary); padding: 0 8px; background: white; font-size: 1rem; margin-bottom: 0.5rem; }
+    .question { margin-bottom: 1.2rem; padding-bottom: 1rem; border-bottom: 1px dashed var(--border); }
+    .question:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+    .question p { margin-bottom: 0.6rem; font-weight: 500; color: var(--text); font-size: 0.95rem; }
+
+    .options { display: flex; flex-wrap: wrap; gap: 8px; }
+    .options label { display: flex; align-items: center; justify-content: center; gap: 5px; background: var(--light); padding: 8px 10px; border-radius: 8px; cursor: pointer; font-weight: 500; transition: all 0.2s; border: 2px solid transparent; flex: 1 1 auto; min-width: 65px; font-size: 0.85rem; position: relative; }
+    .options label:hover { background: #e2e8f0; transform: translateY(-1px); }
+    .options input[type="radio"] { position: absolute; opacity: 0; cursor: pointer; }
+    .options input[type="radio"]:checked + span { color: var(--primary); font-weight: 800; }
+    .options label:has(input:checked) { background: #bee3f8; border-color: var(--secondary); transform: scale(1.02); }
+
+    .error-msg { color: var(--danger); background: #fff5f5; padding: 10px; border-radius: 8px; margin: 1rem 0; display: none; font-weight: 600; text-align: center; border: 1px solid #fed7d7; }
+    .btn { background: linear-gradient(135deg, var(--secondary) 0%, var(--primary) 100%); color: white; border: none; padding: 1rem; font-size: 1rem; border-radius: 8px; cursor: pointer; width: 100%; font-weight: 700; transition: all 0.3s; margin-top: 1rem; }
+    .btn:hover { transform: translateY(-2px); box-shadow: 0 4px 8px rgba(0,0,0,0.15); }
+    .btn:disabled { background: #a0aec0; cursor: not-allowed; }
+
+    #results { display: none; animation: fadeIn 0.5s ease; margin-top: 2rem; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+    .score-bar { height: 14px; background: #edf2f7; border-radius: 8px; margin: 0.6rem 0; overflow: hidden; }
+    .score-fill { height: 100%; transition: width 0.8s ease; border-radius: 8px; background: linear-gradient(90deg, var(--secondary), var(--accent)); }
+    .result-card { background: white; padding: 1rem; border-radius: 8px; border-left: 4px solid var(--secondary); margin-bottom: 0.8rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .result-card h4 { margin-bottom: 0.4rem; color: var(--primary); display: flex; justify-content: space-between; align-items: center; font-size: 1rem; }
+    .result-card p { margin: 0; font-size: 0.85rem; color: #4a5568; }
+    .humor-box { background: #e6fffa; border-left: 4px solid #319795; padding: 1.2rem; margin: 1.2rem 0; border-radius: 8px; font-style: italic; color: #234e52; font-size: 0.95rem; }
+    .tip-box { background: #fffbeb; border-left: 4px solid #d69e2e; padding: 1.2rem; margin: 1.2rem 0; border-radius: 8px; }
+    .tip-box ul { margin-left: 1.2rem; margin-top: 0.8rem; }
+    .tip-box li { margin-bottom: 0.6rem; line-height: 1.5; font-size: 0.9rem; }
+    .quote-prof { margin-top: 1.2rem; padding: 1rem; background: white; border-radius: 8px; border: 1px solid #e2e8f0; font-size: 0.9rem; line-height: 1.6; }
+    .quote-prof strong { color: var(--primary); display: block; margin-bottom: 0.4rem; font-size: 0.95rem; }
+
+    footer { text-align: center; margin-top: 2rem; color: #718096; font-size: 0.8rem; border-top: 1px solid var(--border); padding-top: 1rem; }
+    .copyright-badge { background: #2d3748; color: white; padding: 3px 8px; border-radius: 4px; font-size: 0.7rem; margin-top: 0.4rem; display: inline-block; }
+
+    .print-btn { background: linear-gradient(135deg, #2b6cb0 0%, #1a365d 100%); color: white; border: none; padding: 0.9rem; font-size: 1rem; border-radius: 8px; cursor: pointer; width: 100%; font-weight: 700; transition: all 0.3s; margin: 1rem 0; display: flex; align-items: center; justify-content: center; gap: 6px; }
+    .print-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 8px rgba(0,0,0,0.15); }
+
+    .print-tip { font-size: 0.8rem; color: #718096; text-align: center; margin: 0.4rem 0 1.5rem; font-style: italic; }
+    .print-header, .print-footer { display: none; }
+
+    @media (max-width: 600px) {
+      :root { --header-offset: 170px; }
+      header h1 { font-size: 1.3rem; }
+      .scale-legend, .block-legend { flex-direction: column; text-align: center; gap: 3px; font-size: 0.65rem; padding: 6px; }
+      .options { flex-direction: column; }
+      .options label { width: 100%; justify-content: flex-start; padding: 8px; }
+      .badges-container { flex-direction: column; align-items: stretch; gap: 5px; }
+      .badge { justify-content: center; }
+    }
+
+    @media print {
+      body { background: white; font-size: 10pt; line-height: 1.4; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      .progress-container, header, .disclaimer, #identCard, .intro-card, .card:first-of-type, .scale-legend-wrapper, fieldset, .btn, footer, #validationError, #questionsContainer { display: none !important; }
+      #results { display: block !important; visibility: visible !important; position: static !important; margin: 0; padding: 15px; background: white; color: #2d3748; }
+      #results * { visibility: visible !important; }
+      .card { box-shadow: none; border: none; padding: 0; margin: 0; background: transparent; }
+      .result-card, .humor-box, .tip-box { break-inside: avoid; page-break-inside: avoid; border: 1px solid #cbd5e0; margin-bottom: 10px; background: white; }
+      .score-bar { border: 1px solid #ccc; background: #eee; }
+      .score-fill { background: #3182ce !important; }
+      .print-header, .print-footer { display: block !important; }
+      .print-header { text-align: center; border-bottom: 3px solid #2b6cb0; padding-bottom: 10px; margin-bottom: 15px; }
+      .print-header h2 { color: #1a365d; margin: 0 0 4px; font-size: 16pt; }
+      .print-header p { color: #4a5568; margin: 0; font-size: 9pt; }
+      .print-footer { margin-top: 25px; padding-top: 10px; border-top: 1px solid #cbd5e0; text-align: center; font-size: 8pt; color: #718096; page-break-before: always; }
+      .print-tip { display: none; }
+    }
+  </style>
+</head>
+<body>
+  
+  <div class="progress-container">
+    <div class="progress-header"><span>📊 Seu Progresso</span><span class="progress-text" id="progressText">0/28 questões (0%)</span></div>
+    <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressBar"></div></div>
+    <div class="badges-container">
+      <div class="badge" id="badge1"><span class="badge-icon">🌱</span>Explorador do Mindset (25%)</div>
+      <div class="badge" id="badge2"><span class="badge-icon">🎯</span>Arquiteto de Recursos (50%)</div>
+      <div class="badge" id="badge3"><span class="badge-icon">💡</span>Gestor da Solucionática (75%)</div>
+      <div class="badge" id="badge4"><span class="badge-icon">🏆</span>Líder do Florescimento (100%)</div>
+    </div>
+  </div>
+
+  <header>
+    <h1>🌟 Avaliação de Inteligência Positiva (Capital Psicológico - PsyCap)</h1>
+    <p>Disciplina: Inteligência Emocional e Autogestão | Pós-Graduação IBMEC Brasília-DF<br>Prof. Ricardo de Faria Barros</p>
+  </header>
+
+  <div class="container">
+    <div class="disclaimer"><strong>⚠️ Aviso Importante:</strong> Este material é fruto de anos de pesquisa e prática docente. É de uso estritamente pedagógico e protegido por direitos autorais. <strong>Não compartilhe este link.</strong> Destina-se exclusivamente aos alunos da disciplina.</div>
+
+    <!-- IDENTIFICAÇÃO OPCIONAL + PRIVACIDADE -->
+    <div class="card" id="identCard" style="background: #f8fafc; border: 1px solid var(--border);">
+      <h3 style="margin-bottom: 0.6rem; color: var(--primary); font-size: 1.05rem;">👤 Identificação (Opcional)</h3>
+      <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+        <input type="text" id="nomeAluno" placeholder="Seu nome completo (opcional)" style="width:100%; padding:0.7rem; border:1px solid var(--border); border-radius:6px; font-size:0.95rem;">
+        <input type="date" id="dataAvaliacao" style="width:100%; padding:0.7rem; border:1px solid var(--border); border-radius:6px; font-size:0.95rem;">
+      </div>
+      <div style="background: #e6fffa; padding: 0.8rem; border-radius: 6px; font-size: 0.8rem; color: #234e52; line-height: 1.4; border: 1px solid #b2f5ea;">
+        🔒 <strong>Proteção Total de Dados:</strong> Suas respostas e identificação ficam <strong>apenas neste dispositivo</strong> (celular, tablet ou notebook). Nada é enviado para servidores, nuvem ou redes externas. Tudo é processado localmente no seu navegador. Privacidade absoluta e garantia de anonimato se preferir não se identificar.
+      </div>
+    </div>
+
+    <!-- INTRODUÇÃO PEDAGÓGICA (PSYCAP) -->
+    <div class="card intro-card" style="background: #f0f7ff; border-left: 4px solid var(--secondary);">
+      <h3 style="margin-bottom: 0.8rem; color: var(--primary); font-size: 1.1rem;">📖 Orientação Inicial: Inteligência Positiva é Ativo Estratégico</h3>
+      <p style="margin-bottom: 0.8rem; line-height: 1.6;">Esta avaliação mede seu <strong>Capital Psicológico Positivo (PsyCap)</strong>, estruturado nas 4 dimensões HERO. Longe de ser otimismo ingênuo, trata-se da capacidade deliberada de modular pensamentos, emoções e a percepção seletiva para navegar na incerteza com acuidade decisória.</p>
+      <p style="margin-bottom: 0.8rem; line-height: 1.6;">Busque ser <strong>autêntico e verdadeiro</strong> consigo mesmo. Não seja excessivamente rigoroso a ponto de se punir, nem complacente a ponto de mascarar áreas que pedem atenção. A Inteligência Positiva floresce na <strong>honestidade moderada</strong> e no foco na "solucionática".</p>
+      <p style="margin-bottom: 0.8rem; line-height: 1.6;">Para cada afirmação, marque o ponto da escala que <strong>mais se aproxima do que você realmente pensa, sente e faz</strong> no trabalho, na vida pessoal e nas relações sociais.</p>
+      <p style="font-style: italic; color: var(--neutral); margin-top: 1rem; border-top: 1px dashed var(--border); padding-top: 0.8rem;">"A responsabilidade pela modulação dos próprios pensamentos é individual, mas seu impacto é profundamente coletivo. Boa jornada."</p>
+    </div>
+
+    <div class="card">
+      <h2>📋 Instruções</h2>
+      <p>Responda com base nos <strong>últimos 3 meses</strong>. Foco: mindset, mobilização de recursos e propósito.</p>
+      <div class="scale-legend-wrapper">
+        <div class="scale-legend">
+          <span>1 = Nunca</span><span>2 = Raramente</span><span>3 = Às vezes</span><span class="neutral">4 = NEUTRO</span><span>5 = Frequentemente</span><span>6 = Quase sempre</span><span>7 = Sempre</span>
+        </div>
+      </div>
+      <p style="color:var(--danger); font-size:0.85rem; text-align:center; margin-top:8px;">⚠️ Todas as 28 questões devem ser respondidas para gerar o relatório.</p>
+    </div>
+
+    <form id="eqForm" novalidate>
+      <template id="legendTpl"><div class="block-legend"><span>1-Nunca</span><span>2-Raramente</span><span>3-Às vezes</span><span class="n4">4-NEUTRO</span><span>5-Frequentemente</span><span>6-Quase sempre</span><span>7-Sempre</span></div></template>
+      <div id="questionsContainer"></div>
+
+      <div id="validationError" class="error-msg">⚠️ Por favor, responda todas as 28 questões antes de gerar seu relatório.</div>
+      <button type="submit" class="btn">🔍 Gerar Meu Relatório de Capital Psicológico</button>
+    </form>
+
+    <div id="results">
+      <div class="print-header" id="printHeader">
+        <h2>🌟 Relatório de Inteligência Positiva (PsyCap)</h2>
+        <p><strong>Aluno:</strong> <span id="printNome">__________________</span> | <strong>Data:</strong> <span id="printData">___/___/______</span></p>
+        <p>Disciplina: Inteligência Emocional e Autogestão | Pós-Graduação IBMEC Brasília-DF</p>
+      </div>
+
+      <div class="card">
+        <h2>📊 Seu Perfil de Inteligência Positiva</h2>
+        <div id="globalScore"></div>
+        <div id="domainScores"></div>
+        <div id="factorScores"></div>
+      </div>
+      <div class="humor-box" id="humorFeedback"></div>
+      <div class="tip-box" id="consultoriaTips"></div>
+      
+      <button type="button" class="print-btn" onclick="gerarPDF()">
+        📥 Salvar Relatório em PDF
+      </button>
+      <p class="print-tip">💡 Na janela que abrir, selecione <strong>"Salvar como PDF"</strong> como destino. Clique em Salvar.</p>
+
+      <div class="print-footer">
+        <p><strong>© Prof. Ricardo de Faria Barros</strong> | Material exclusivo para fins pedagógicos</p>
+        <p>Gerado em: <span id="printDataFooter">___/___/______</span></p>
+        <p style="color:#a0aec0; font-size:7pt; margin-top:4px;">Documento pessoal e intransferível. Processado 100% localmente no seu dispositivo.</p>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <p>© Prof. Ricardo de Faria Barros | Disciplina: Inteligência Emocional e Autogestão | IBMEC Brasília-DF</p>
+    <div class="copyright-badge">PROIBIDA A REPRODUÇÃO OU COMPARTILHAMENTO NÃO AUTORIZADO</div>
+    <p style="margin-top:0.4rem; font-size:0.8rem;">Material exclusivo para fins pedagógicos. Desenvolvido para fixação de conteúdos e prática reflexiva em sala de aula.</p>
+  </footer>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('dataAvaliacao').valueAsDate = new Date();
+
+      const blocks = [
+        { name: '1. Autoeficácia Pragmática (Poder da Mobilização)', qs: [
+          "Consigo entregar resultados consistentes mesmo trabalhando com os recursos limitados que tenho no momento.",
+          "Quando enfrento uma tarefa complexa, mobilizo parcerias e crio redes de apoio para viabilizar o trabalho.",
+          "Mantenho meu padrão de qualidade e entrega mesmo quando as condições ideais não estão presentes.",
+          "Diante de um desafio novo, confio na minha capacidade de aprender rapidamente e adaptar minhas competências.",
+          "Transformo obstáculos técnicos ou logísticos em oportunidades para exercitar minha criatividade e proatividade.",
+          "Em vez de esperar o momento perfeito para agir, começo com o que tenho e ajusto a rota conforme avanço.",
+          "Quando o Wi-Fi cai no meio de uma videochamada importante, improviso uma solução (celular, áudio, anotações) sem perder o foco na reunião."
+        ]},
+        { name: '2. Otimismo Realista (Atribuição de Sucesso)', qs: [
+          "Minha 'energia postural' diante de crises favorece a busca por soluções práticas, e não apenas a reclamação dos problemas.",
+          "Evito deixar que a frustração momentânea se transforme em pessimismo crônico ou impotência comportamental.",
+          "Reconheço e credito minhas conquistas aos meus esforços, alimentando minha autoestima e entusiasmo para os próximos desafios.",
+          "Encaro contratempos como situações temporárias e específicas, não como fracassos permanentes ou pessoais.",
+          "Mantenho o pé na realidade ao projetar o futuro: sonho com resultados positivos, mas planejo os passos concretos para alcançá-los.",
+          "Quando ouço críticas ou notícias negativas, filtro o que é útil para o aprendizado e descarto o que apenas gera amargura.",
+          "Quando chove no dia do churrasco em família, em vez de reclamar, ajudo a improvisar um plano B (cobertura, jogos internos) mantendo o bom humor."
+        ]},
+        { name: '3. Resiliência Sábia (Potencialização do Presente)', qs: [
+          "Quando um plano principal falha, ativo rapidamente meus 'Planos B' sem perder tempo com lamentações.",
+          "Mantenho uma postura flexível para desviar de áreas de risco emocional e social, preservando minha saúde mental.",
+          "Diante de eventos tensos ou adversidades, procuro ativamente formas de conviver e aprender com a situação, em vez de apenas resistir a ela.",
+          "Consigo me recuperar de reveses profissionais ou pessoais com mais agilidade, usando a experiência para capacitar minhas ações no presente.",
+          "Em momentos de alta pressão, improviso soluções criativas sem perder o foco no objetivo principal ou na ética.",
+          "Aceito a realidade difícil como ponto de partida, não como destino final, ajustando minhas expectativas e estratégias conforme necessário.",
+          "Quando perco o ônibus ou o trânsito paralisa, uso o tempo extra para respirar, ouvir um podcast ou organizar mentalmente o dia, em vez de me estressar."
+        ]},
+        { name: '4. Esperança Ativa (Orientação para o Alvo)', qs: [
+          "Se houvesse um 'Esperançômetro', minha marcação seria alta: acredito genuinamente que posso alcançar meus objetivos de longo prazo.",
+          "Quando tenho esperança sobre um projeto ou relacionamento, transformo essa crença em ações concretas no presente, em vez de ficar apenas no desejo.",
+          "Lido com momentos de desesperança buscando apoio, revisitando meus propósitos ou ajustando minhas metas, sem desistir do caminho.",
+          "Mantenho a visão clara do meu alvo futuro, mesmo quando o cotidiano se torna exaustivo ou monótono.",
+          "Inspiro otimismo e direcionamento em colegas ou familiares, compartilhando não só sonhos, mas caminhos viáveis para realizá-los.",
+          "Encaro períodos de incerteza como fases de preparação, mantendo a convicção de que o esforço atual está construindo um futuro melhor.",
+          "Quando planto uma semente no jardim ou guardo dinheiro para um sonho, cuido do processo diário com paciência, confiando que o resultado virá no tempo certo."
+        ]}
+      ];
+
+      const container = document.getElementById('questionsContainer');
+      const legendTpl = document.getElementById('legendTpl').innerHTML;
+      let qCounter = 1;
+      blocks.forEach(block => {
+        const fieldset = document.createElement('fieldset');
+        fieldset.innerHTML = `<legend>${block.name}</legend>${legendTpl}`;
+        block.qs.forEach(qText => {
+          const div = document.createElement('div'); div.className = 'question';
+          div.innerHTML = `<p>${qCounter}. ${qText}</p><div class="options" data-name="q${qCounter}"></div>`;
+          fieldset.appendChild(div); qCounter++;
+        });
+        container.appendChild(fieldset);
+      });
+
+      document.querySelectorAll('.options').forEach(optDiv => {
+        const name = optDiv.dataset.name;
+        for(let i=1; i<=7; i++) { const lbl = document.createElement('label'); lbl.innerHTML = `<input type="radio" name="${name}" value="${i}"><span>${i}</span>`; optDiv.appendChild(lbl); }
+      });
+
+      document.addEventListener('change', (e) => {
+        if (e.target.matches('input[type="radio"][name^="q"]')) {
+          const nextQ = e.target.closest('.question')?.nextElementSibling;
+          if (nextQ && nextQ.classList.contains('question')) nextQ.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+
+      const progressText = document.getElementById('progressText');
+      const progressBar = document.getElementById('progressBar');
+      const badges = [document.getElementById('badge1'), document.getElementById('badge2'), document.getElementById('badge3'), document.getElementById('badge4')];
+      
+      function updateState() {
+        const total = document.querySelectorAll('input[type="radio"]:checked').length;
+        const pct = (total / 28) * 100;
+        progressBar.style.width = pct + '%'; progressText.textContent = `${total}/28 questões (${Math.round(pct)}%)`;
+        badges.forEach((b, i) => { if (pct >= (i + 1) * 25) b.classList.add('unlocked'); });
+      }
+      document.querySelectorAll('input[type="radio"]').forEach(r => r.addEventListener('change', updateState));
+
+      const factors = { autoeficacia:[1,2,3,4,5,6,7], otimismo:[8,9,10,11,12,13,14], resiliencia:[15,16,17,18,19,20,21], esperanca:[22,23,24,25,26,27,28] };
+      const domains = { autoeficacia:['autoeficacia'], otimismo:['otimismo'], resiliencia:['resiliencia'], esperanca:['esperanca'] };
+      const domainsMax = { autoeficacia:49, otimismo:49, resiliencia:49, esperanca:49 };
+      const factorNames = { autoeficacia:'Autoeficácia Pragmática', otimismo:'Otimismo Realista', resiliencia:'Resiliência Sábia', esperanca:'Esperança Ativa' };
+
+      function getFeedback(score) {
+        const pct = (score/49)*100;
+        if(pct <= 50) return {lvl:'🌱 Em Desenvolvimento', color:'#a0aec0', txt:'Requer atenção prioritária. Prática deliberada e autoobservação são essenciais.'};
+        if(pct <= 75) return {lvl:'✅ Consolidando', color:'#3182ce', txt:'Base sólida em formação. Foque em consistência sob pressão.'};
+        if(pct <= 90) return {lvl:'🌟 Avançado', color:'#27ae60', txt:'Alto domínio. Mantenha e modele esse comportamento para outros.'};
+        return {lvl:'🏆 Expert', color:'#f39c12', txt:'Referência natural. Use para mentoria e cultura de equipe.'};
+      }
+
+      function getGlobalHumor(total) {
+        const pct = (total/196)*100;
+        if(pct <= 50) return "🌱 <strong>FASE DE DESPERTAR:</strong> Você está no início da jornada de Inteligência Positiva. Comece praticando a Autoeficácia (começar com o que tem) e o Otimismo Realista (focar na solucionática). O PsyCap é um músculo treinável.";
+        if(pct <= 75) return "✅ <strong>FASE DE AJUSTE:</strong> Você percebe sinais e mobiliza recursos, mas pode perder fôlego em cenários de alta pressão. Treine a pausa antes de reagir e ative seus 'Planos B' sem luto excessivo.";
+        if(pct <= 90) return "🌟 <strong>FASE DE FLUÊNCIA:</strong> Sua leitura de contexto e facilidade de adaptação são altos. Você conecta consciência e ação com ética. Cuidado apenas com a fadiga cognitiva; proteja seus espaços de recarga.";
+        return "🏆 <strong>FASE DE MESTRIA:</strong> Seu Capital Psicológico é alicerce sólido para liderança e convivência. Você cria ambientes de confiança, propósito e ação orientada. Mantenha a humildade e continue aprendendo com o outro.";
+      }
+
+      document.getElementById('eqForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        if(document.querySelectorAll('input[type="radio"]:checked').length < 28) {
+          document.getElementById('validationError').style.display = 'block';
+          document.getElementById('validationError').scrollIntoView({behavior:'smooth'});
+          return;
+        }
+        document.getElementById('validationError').style.display = 'none';
+
+        let fRes = {};
+        for(let k in factors) {
+          const sum = factors[k].reduce((acc, id) => acc + parseInt(document.querySelector(`input[name="q${id}"]:checked`).value), 0);
+          fRes[k] = {score:sum, name:factorNames[k], ...getFeedback(sum)};
+        }
+        let dRes = {};
+        for(let d in domains) {
+          const sum = domains[d].reduce((acc, k) => acc + fRes[k].score, 0);
+          const max = domainsMax[d];
+          dRes[d] = {score:sum, max:max, name:factorNames[d], ...getFeedback(sum)};
+        }
+        const totalScore = Object.values(fRes).reduce((a,f)=>a+f.score, 0);
+        
+        document.getElementById('globalScore').innerHTML = `<h3>Pontuação Global: ${totalScore}/196</h3><div class="score-bar"><div class="score-fill" style="width:${(totalScore/196)*100}%"></div></div><p style="margin-top:0.8rem; font-size:1rem;">${getGlobalHumor(totalScore)}</p>`;
+
+        let dHTML = '<h3>📊 Por Dimensão (HERO Framework)</h3>';
+        const domainLabels = { 
+          autoeficacia:'Autoeficácia Pragmática (O Poder da Mobilização)', 
+          otimismo:'Otimismo Realista (A Atribuição de Sucesso)', 
+          resiliencia:'Resiliência Sábia (A Potencialização do Presente)', 
+          esperanca:'Esperança Ativa (A Orientação para o Alvo)' 
+        };
+        for(let d in dRes) {
+          const r = dRes[d];
+          dHTML += `<div class="result-card"><h4>${domainLabels[d]} <span style="font-size:0.85rem; color:#718096;">${r.score}/${r.max}</span></h4><div class="score-bar"><div class="score-fill" style="width:${(r.score/r.max)*100}%; background:${r.color}"></div></div><p><em>${r.lvl}</em> - ${r.txt}</p></div>`;
+        }
+        document.getElementById('domainScores').innerHTML = dHTML;
+
+        let fHTML = '<h3>🔍 Detalhamento por Componente</h3><div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:0.6rem; margin-top:0.8rem;">';
+        for(let k in fRes) {
+          const r = fRes[k];
+          fHTML += `<div style="background:#f8f9fa; padding:0.6rem; border-radius:6px; border-left:3px solid ${r.color};"><strong>${r.name}</strong>: ${r.score}/49 <span style="color:${r.color}; font-weight:600;">${r.lvl}</span></div>`;
+        }
+        fHTML += '</div>';
+        document.getElementById('factorScores').innerHTML = fHTML;
+
+        const sorted = Object.values(fRes).sort((a,b)=>a.score-b.score).slice(0,3);
+        let tipsHTML = `<h3>🎓 Consultoria do Prof. Ricardo de Faria Barros</h3><p>Foque nestas dimensões para elevar seu PsyCap. Dicas alinhadas à aula:</p><ul>`;
+        const actions = {
+          'Autoeficácia Pragmática': '📝 <strong>Dica da Aula:</strong> Confie na sua capacidade de mobilizar recursos. Comece com o que tem e ajuste a rota. <br>💼 <strong>Trabalho:</strong> Entregue resultados com os meios disponíveis, não espere condições ideais. <br>👥 <strong>Social/Pessoal:</strong> Mobilize parcerias para criar novas soluções.',
+          'Otimismo Realista': '📝 <strong>Dica da Aula:</strong> Cultive a "energia postural" da solucionática. Evite a raiz da amargura. <br>💼 <strong>Trabalho:</strong> Critique problemas, mas foque 70% do tempo em ações. <br>👥 <strong>Pessoal:</strong> Não deixe o pessimismo gerar impotência comportamental.',
+          'Resiliência Sábia': '📝 <strong>Dica da Aula:</strong> Ative Planos B sem luto excessivo. Flexibilidade é proteção. <br>💼 <strong>Trabalho:</strong> Improvise sob tensão sem perder a ética. <br>👥 <strong>Pessoal:</strong> Desvie de riscos emocionais e use a adversidade para capacitar o presente.',
+          'Esperança Ativa': '📝 <strong>Dica da Aula:</strong> Esperança sem ação é ilusão. Conecte o alvo futuro ao passo de hoje. <br>💼 <strong>Trabalho:</strong> Transforme crença em cronogramas e entregas. <br>👥 <strong>Pessoal:</strong> Nos momentos de desesperança, busque apoio e revisite seu propósito.'
+        };
+        sorted.forEach(f => { tipsHTML += `<li><strong>${f.name}</strong> (${f.score}/49) → ${actions[f.name]}</li>`; });
+        tipsHTML += `</ul><div class="quote-prof"><strong>💡 Palavra do Professor:</strong><em>"O Capital Psicológico Positivo não é um traço fixo, mas um conjunto de competências que se constroem em camadas. Ao monitorarmos nosso 'Esperançômetro' e optarmos pela autoeficácia em vez da impotência, transformamos o ambiente ao nosso redor em um ecossistema de prosperidade. Escolha 1 dimensão, pratique por 21 dias e observe."</em></div>`;
+        document.getElementById('consultoriaTips').innerHTML = tipsHTML;
+
+        document.getElementById('results').style.display = 'block';
+        document.getElementById('results').scrollIntoView({behavior:'smooth', block:'start'});
+      });
+    });
+
+    function gerarPDF() {
+      const nome = document.getElementById('nomeAluno').value.trim() || 'Aluno(a)';
+      const dataRaw = document.getElementById('dataAvaliacao').value;
+      const data = dataRaw ? new Date(dataRaw + 'T00:00:00').toLocaleDateString('pt-BR') : new Date().toLocaleDateString('pt-BR');
+      
+      document.getElementById('printNome').textContent = nome;
+      document.getElementById('printData').textContent = data;
+      document.getElementById('printDataFooter').textContent = `${data} às ${new Date().toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'})}`;
+      
+      document.getElementById('results').style.display = 'block';
+      setTimeout(() => window.print(), 300);
+    }
+  </script>
+</body>
+</html>
